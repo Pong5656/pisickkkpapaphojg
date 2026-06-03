@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHM Master: Smart Physics Tutor (Ultimate Quiz Edition)</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap');
+
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-dark: #2d3436;
+            --primary-color: #ff9a9e;
+            --secondary-color: #a1c4fd;
+            --correct-color: #2ecc71;
+            --wrong-color: #e74c3c;
+            --warning-color: #f39c12;
+            
+            --color-x: #e84393;     
+            --color-v: #0984e3;     
+            --color-a: #e67e22;     
+            --color-w: #8e44ad;     
+            --color-A: #16a085;     
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Prompt', sans-serif; color: var(--text-dark);
+            background: linear-gradient(120deg, #ffb3ba, #ffdfba, #ffffba, #baffc9, #bae1ff, #e8baff);
+            background-size: 300% 300%; animation: rainbowBG 15s ease infinite; min-height: 100vh; line-height: 1.6;
+        }
+
+        @keyframes rainbowBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        nav {
+            background: rgba(255, 255, 255, 0.95); padding: 15px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex; justify-content: center; gap: 10px; position: sticky; top: 0; z-index: 1000; flex-wrap: wrap;
+        }
+        nav button {
+            background: white; border: 2px solid var(--secondary-color); color: var(--text-dark);
+            font-family: 'Prompt', sans-serif; font-weight: 600; padding: 8px 16px; border-radius: 30px; cursor: pointer; transition: 0.3s;
+        }
+        nav button:hover, nav button.active { background: var(--secondary-color); color: white; box-shadow: 0 4px 10px rgba(161, 196, 253, 0.5); }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .section-card {
+            background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 20px;
+            padding: 30px; margin-bottom: 30px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); display: none; 
+        }
+        .section-card.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1, h2, h3, h4 { color: #2d3436; margin-top: 0; }
+        .text-center { text-align: center; }
+
+        .var-x { color: var(--color-x); font-weight: bold; }
+        .var-v { color: var(--color-v); font-weight: bold; }
+        .var-a { color: var(--color-a); font-weight: bold; }
+        .var-w { color: var(--color-w); font-weight: bold; }
+        .var-A { color: var(--color-A); font-weight: bold; }
+
+        .layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media(max-width: 900px) { .layout-grid { grid-template-columns: 1fr; } }
+
+        .theory-box { background: white; padding: 20px; border-radius: 15px; border-left: 5px solid var(--secondary-color); box-shadow: 0 4px 10px rgba(0,0,0,0.03); margin-bottom: 15px;}
+        .trick-box { background: #fff3e0; border-left: 5px solid #ff9800; padding: 15px; border-radius: 8px; font-size: 0.95em; margin-bottom: 15px;}
+        
+        canvas { background: white; border-radius: 10px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.05); width: 100%; height: auto; border: 1px solid #dfe6e9;}
+        .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-top: 15px; }
+        .controls label { display: flex; flex-direction: column; font-size: 0.9em; font-weight: bold;}
+        .btn-play { grid-column: span 2; background: #2d3436; color: white; border: none; padding: 10px; border-radius: 10px; font-size: 16px; cursor: pointer; font-family: 'Prompt'; }
+
+        .flip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; perspective: 1000px; }
+        .flip-card { background: transparent; height: 350px; cursor: pointer; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: left; transition: transform 0.6s; transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 15px; padding: 25px; box-sizing: border-box; box-shadow: 0 4px 10px rgba(0,0,0,0.05); overflow-y: auto;}
+        .flip-card-front { background-color: white; border-left: 5px solid var(--secondary-color); }
+        .flip-card-back { background-color: #fdfefe; border: 2px solid var(--secondary-color); transform: rotateY(180deg); display: flex; flex-direction: column; font-size: 0.95em;}
+        .click-hint { font-size: 0.8em; color: #7f8c8d; text-align: center; margin-top: auto; font-style: italic; background: #eee; padding: 5px; border-radius: 20px;}
+        
+        .quiz-mode-selector { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; }
+        .btn-mode { padding: 12px 25px; border-radius: 30px; font-size: 16px; font-family: 'Prompt'; font-weight: bold; cursor: pointer; border: 2px solid #ccc; background: white; color: #555; transition: 0.3s;}
+        .btn-mode.active { background: var(--secondary-color); color: white; border-color: var(--secondary-color); box-shadow: 0 4px 10px rgba(0,0,0,0.1);}
+        
+        .quiz-config { text-align: center; margin-bottom: 20px; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);}
+        .quiz-config input, .quiz-config select, .quiz-config button { padding: 10px; font-size: 16px; font-family: 'Prompt'; border-radius: 10px; margin: 5px; border: 1px solid #ccc; }
+        .quiz-config button { background: var(--secondary-color); color: white; border: none; cursor: pointer; font-weight: bold;}
+        .btn-print-ws { background: #9b59b6 !important; margin-left: 10px;}
+        
+        .question-box { background: white; padding: 25px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-left: 5px solid #a1c4fd;}
+        
+        .timer-display { font-size: 1.2em; font-weight: bold; color: #e74c3c; text-align: right; font-family: monospace; display: flex; justify-content: space-between; align-items: center;}
+        .type-input { width: 100%; padding: 12px; font-size: 18px; border: 2px solid #ccc; border-radius: 8px; text-align: center; margin: 10px 0; font-family: 'Prompt';}
+        
+        .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .choice-btn { background: #f8f9fa; border: 2px solid #dfe6e9; padding: 12px; border-radius: 10px; font-size: 16px; font-family: 'Prompt'; cursor: pointer; text-align: left; transition: 0.2s; }
+        .choice-btn:hover { border-color: var(--secondary-color); background: #f1f8ff; }
+        .choice-btn.selected { border-color: var(--secondary-color); background: #e1efff; }
+        .choice-btn.correct { border-color: var(--correct-color); background: #e8f8f5; color: #27ae60; font-weight: bold;}
+        .choice-btn.wrong { border-color: var(--wrong-color); background: #fdedec; color: #c0392b; }
+        
+        .solution-box { margin-top: 15px; padding: 20px; background: #fafafa; border: 1px solid #ddd; border-left: 5px solid var(--correct-color); border-radius: 8px; display: none; font-size: 0.95em; }
+        .sol-step { margin-bottom: 10px; padding-left: 10px; border-left: 3px solid #ccc;}
+        .sol-title { font-weight: bold; color: #2c3e50; margin-bottom: 5px; }
+
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.5); backdrop-filter: blur(5px); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 30px; border: 1px solid #888; width: 80%; max-width: 600px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative;}
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close-btn:hover { color: black; text-decoration: none; }
+        .stat-card { background: #f8f9fa; padding: 15px; border-radius: 10px; text-align: center; margin-bottom: 10px; border: 1px solid #eee;}
+
+        #print-area { display: none; }
+        @media print {
+            body > * { display: none !important; }
+            #print-area { display: block !important; position: absolute; top: 0; left: 0; width: 100%; background: white; color: black; font-family: 'Prompt', sans-serif;}
+            #print-area * { display: block; }
+            .print-header { text-align: center; font-size: 24px; font-weight: bold; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 10px;}
+            .print-q-box { margin-bottom: 2cm; page-break-inside: avoid; font-size: 16px; }
+            .print-workspace { height: 5cm; border: 1px dashed #ccc; margin-top: 15px; border-radius: 10px; position: relative; }
+            .print-workspace::after { content: "พื้นที่ทด"; position: absolute; top: 10px; left: 10px; color: #ccc; font-size: 14px; }
+            .print-choices { margin-top: 10px; margin-bottom: 10px;}
+            .page-break { page-break-before: always; }
+            .print-sol-box { margin-bottom: 1.5cm; padding: 15px; border-left: 4px solid #333; background: #f9f9f9; page-break-inside: avoid;}
+            .print-sol-title { font-weight: bold; margin-bottom: 10px; font-size: 18px;}
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="no-print">
+        <button onclick="switchTab('origin')" class="active" id="btn-origin">💡 1. ปลดล็อกที่มาสูตร</button>
+        <button onclick="switchTab('visualizer')" id="btn-visualizer">👁️ 2. ภาพจำลองกราฟ</button>
+        <button onclick="switchTab('cheatsheet')" id="btn-cheatsheet">📝 3. คัมภีร์ลัด (Flip Card)</button>
+        <button onclick="switchTab('quiz')" id="btn-quiz">🎯 4. ระบบข้อสอบอัจฉริยะ</button>
+    </nav>
+
+    <div class="container">
+        
+        <div id="origin" class="section-card active">
+            <h2 class="text-center">💡 ปลดล็อก: ทำไมสูตร SHM ถึงต้องใช้ Sin / Cos?</h2>
+            <div class="layout-grid">
+                <div style="text-align: center; background: white; padding: 20px; border-radius: 15px; border: 1px solid #eee;">
+                    <svg width="250" height="250" viewBox="0 0 200 200">
+                        <circle cx="100" cy="100" r="80" stroke="#bdc3c7" stroke-width="2" fill="none" />
+                        <line x1="20" y1="100" x2="180" y2="100" stroke="#ecf0f1" stroke-width="2" />
+                        <line x1="100" y1="20" x2="100" y2="180" stroke="#ecf0f1" stroke-width="2" />
+                        <polygon points="100,100 160,100 160,40" fill="rgba(161, 196, 253, 0.3)" stroke="#a1c4fd" stroke-width="2"/>
+                        <line x1="100" y1="100" x2="160" y2="40" stroke="#16a085" stroke-width="3" />
+                        <line x1="160" y1="100" x2="160" y2="40" stroke="#e84393" stroke-width="3" stroke-dasharray="4" />
+                        <text x="120" y="65" fill="#16a085" font-weight="bold" font-size="14">A (รัศมี)</text>
+                        <text x="165" y="75" fill="#e84393" font-weight="bold" font-size="14">x (เงา)</text>
+                        <text x="125" y="95" fill="#8e44ad" font-weight="bold" font-size="14">&theta;</text>
+                        <path d="M 125 100 A 25 25 0 0 0 120 80" fill="none" stroke="#8e44ad" stroke-width="2" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="theory-box">
+                        <h3>จากสามเหลี่ยม สู่ฟิสิกส์ ม.ปลาย</h3>
+                        <p>
+                            1. มองวัตถุที่แกว่ง เป็น <b>"เงา"</b> ของสิ่งที่หมุนเป็นวงกลม ด้วยรัศมี <b class="var-A">A</b><br>
+                            2. จากรูปสามเหลี่ยม: \(\sin(\theta) = \frac{\text{ข้าม}}{\text{ฉาก}} = \frac{\color{#e84393}{x}}{\color{#16a085}{A}}\)<br>
+                            3. ย้ายข้าง จะได้ <b>\(\color{#e84393}{x} = \color{#16a085}{A} \sin(\theta)\)</b><br>
+                            4. มุม \(\theta = \color{#8e44ad}{\omega} t\)
+                        </p>
+                        <p style="text-align:center; font-size:1.3em; margin-top:10px; background: #f1f2f6; padding: 10px; border-radius: 8px;">
+                            สมการ: \( \color{#e84393}{x} = \color{#16a085}{A} \sin(\color{#8e44ad}{\omega} t) \)
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="visualizer" class="section-card">
+            <h2 class="text-center">👁️ Interactive Visualizer: พิสูจน์กราฟ 3 เส้น</h2>
+            <div class="layout-grid">
+                <div>
+                    <div class="theory-box">
+                        <h3>📌 ความสัมพันธ์เชิงกราฟ</h3>
+                        <ul style="font-size: 0.9em; padding-left: 20px;">
+                            <li><b class="var-x">กราฟสีชมพู (x):</b> การกระจัด</li>
+                            <li><b class="var-v">กราฟสีน้ำเงิน (v):</b> ความเร็ว นำหน้า x 90°</li>
+                            <li><b class="var-a">กราฟสีส้ม (a):</b> ความเร่ง <b>ตรงข้าม x แบบ 180°</b></li>
+                        </ul>
+                    </div>
+                </div>
+                <div>
+                    <canvas id="shmCanvas" width="600" height="350"></canvas>
+                    <div class="controls">
+                        <button class="btn-play" id="playBtn" onclick="togglePlay()">Pause ⏸️</button>
+                        <label><span class="var-A">ปรับ แอมพลิจูด (A): <span id="ampVal">100</span></span><input type="range" id="ampSlider" min="20" max="120" value="80"></label>
+                        <label><span class="var-w">ปรับ &omega;: <span id="omegaVal">1.0</span> rad/s</span><input type="range" id="omegaSlider" min="0.5" max="3" step="0.1" value="1.0"></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cheatsheet" class="section-card">
+            <h2 class="text-center">📝 คัมภีร์สูตรลัด (กดที่การ์ดเพื่อดูตัวอย่างโจทย์)</h2>
+            <div class="flip-grid">
+                
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #e74c3c;">
+                            <h3>🚨 1. หาสมการเมื่อมีเวลา (t)</h3>
+                            <p>\( x = A \sin(\omega t) \)</p>
+                            <p>\( v = A\omega \cos(\omega t) \)</p>
+                            <p>\( a = -A\omega^2 \sin(\omega t) \)</p>
+                            <div class="click-hint">👆 คลิกดูสเต็ปการแกะสมการ</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #e74c3c;">เทคนิคแกะสมการ</h4>
+                            <p><b>โจทย์:</b> วัตถุมีสมการ \( x = 5\sin(2\pi t) \) หาอัตราเร็วสูงสุด</p>
+                            <p><b>วิธีทำ:</b> ใช้วิธีเทียบหน้าตา (Pattern Matching)<br>
+                            เทียบกับ \( x = \color{#16a085}{A}\sin(\color{#8e44ad}{\omega} t) \)<br>
+                            จะได้ \( A=5 \) และ \( \omega=2\pi \)<br>
+                            จากนั้นค่อยนำไปเข้าสูตร \( v_{max} = \omega A \)</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #2ecc71;">
+                            <h3>✅ 2. สูตรตัดเวลา (โจทย์ไม่ให้ t)</h3>
+                            <p>\( v = \pm\omega \sqrt{A^2 - x^2} \)</p>
+                            <p>\( a = -\omega^2 x \)</p>
+                            <div class="click-hint">👆 คลิกดูเทคนิคพีทาโกรัส</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #2ecc71;">เทคนิคตัวเลขชุดพีทาโกรัส</h4>
+                            <p><b>โจทย์:</b> \( A=10, \omega=2 \) หาความเร็วเมื่อ \( x=8 \)</p>
+                            <p><b>วิธีทำ:</b> พอเห็นใต้รูท \( \sqrt{10^2 - 8^2} \) ให้รู้เลยว่ามันคือสามเหลี่ยม <b>6, 8, 10</b>!<br>
+                            ไม่ต้องยกกำลังให้เสียเวลา ถอดรูทได้ 6 ทันที<br>
+                            \( v = 2(6) = 12 \text{ m/s} \)</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #f1c40f;">
+                            <h3>⭐ 3. ค่าสูงสุด (Maximum)</h3>
+                            <p class="var-v">\( v_{max} = \omega A \)</p>
+                            <p class="var-a">\( a_{max} = \omega^2 A \)</p>
+                            <div class="click-hint">👆 คลิกดูทริคแอบมองสมการ</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #f1c40f;">ทริค: คำตอบอยู่หน้าสุด</h4>
+                            <p><b>โจทย์:</b> \(v = 20\pi \cos(4\pi t)\) หาอัตราเร็วสูงสุด</p>
+                            <p><b>วิธีทำ:</b> ฟังก์ชัน \(\sin\) หรือ \(\cos\) มีค่ามากสุดคือ 1<br>
+                            ดังนั้น "กลุ่มก้อนตัวเลขหน้าสุด" ของสมการ ก็คือค่า Maximum นั่นเอง!<br>
+                            <b>ตอบ:</b> \( 20\pi \)</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #9b59b6;">
+                            <h3>⏱️ 4. คาบ (T) ของระบบ</h3>
+                            <p><b>สปริง:</b> \( T = 2\pi \sqrt{\frac{m}{k}} \)</p>
+                            <p><b>ลูกตุ้ม:</b> \( T = 2\pi \sqrt{\frac{l}{g}} \)</p>
+                            <div class="click-hint">👆 คลิกดูทริคตัดช้อยส์หลอก</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #9b59b6;">สปริงแคร์มวล ลูกตุ้มแคร์เชือก</h4>
+                            <p><b>โจทย์หลอก:</b> เพิ่มมวลลูกตุ้ม 4 เท่า คาบเป็นเท่าใด?</p>
+                            <p><b>วิธีคิด:</b> ในสูตรลูกตุ้ม <b>ไม่มีตัวแปร m (มวล)</b> มวลเปลี่ยนคาบไม่เปลี่ยน (ตอบ: เท่าเดิม)<br><br>
+                            <b>โจทย์ประยุกต์:</b> สปริงเพิ่มมวล 4 เท่า คาบจะเป็น?<br>
+                            มวลอยู่ใต้รูท \( \sqrt{4} = 2 \) ตอบ: คาบเพิ่ม 2 เท่า</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #e67e22;">
+                            <h3>📐 5. เฟสเริ่มต้น (Sin vs Cos)</h3>
+                            <p>เริ่มที่สมดุล (\(x=0\)): ใช้ \(\sin\)</p>
+                            <p>เริ่มที่จุดปลาย (\(x=A\)): ใช้ \(\cos\)</p>
+                            <div class="click-hint">👆 คลิกดูทริคเพิ่มเติม</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #e67e22;">ทำไมบางครั้งใช้ Cos?</h4>
+                            <p>จริงๆ สมการแม่คือ \( x = A \sin(\omega t + \phi) \)<br>
+                            ถ้าเราดึงสปริงยืดสุดแล้วค่อยปล่อย (เริ่มที่ปลาย) เฟสเริ่มต้น \(\phi\) จะเป็น \(90^\circ\) หรือ \(\frac{\pi}{2}\)<br>
+                            ทางคณิตศาสตร์ \(\sin(\theta + 90^\circ) = \cos(\theta)\)<br>
+                            โจทย์จึงมักเขียนเป็น \( x = A \cos(\omega t) \)</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front" style="border-color: #34495e;">
+                            <h3>🔋 6. พลังงาน (Energy)</h3>
+                            <p>\( E_k \) (จลน์) สูงสุดที่จุดสมดุล</p>
+                            <p>\( E_p \) (ศักย์) สูงสุดที่จุดปลาย</p>
+                            <div class="click-hint">👆 คลิกดูจุดตายของพลังงาน</div>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 style="margin-top:0; color: #34495e;">พลังงานรวมอนุรักษ์เสมอ</h4>
+                            <p>\( E_{total} = E_k + E_p \)<br>
+                            สูตรหาพลังงานรวม: \( E = \frac{1}{2} k A^2 \)<br>
+                            <b>ทริค:</b> ที่จุดปลายสุด พลังงานจลน์เป็น 0 ทำให้พลังงานรวมไปตกอยู่ที่ศักย์ทั้งหมด<br>
+                            ที่จุดสมดุล พลังงานศักย์เป็น 0 พลังงานรวมจะตกไปที่พลังงานจลน์ทั้งหมด</p>
+                            <div class="click-hint">👆 คลิกเพื่อกลับ</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="quiz" class="section-card">
+            <h2 class="text-center">🎯 ระบบฝึกฝนอัจฉริยะ (Smart Quiz)</h2>
+            
+            <div class="quiz-mode-selector">
+                <button class="btn-mode active" id="mode-exam" onclick="setMode('exam')">📄 โหมดจำลองสอบ (รวดเดียว)</button>
+                <button class="btn-mode" id="mode-practice" onclick="setMode('practice')">⏱️ โหมดฝึกทีละข้อ (Speed Drill)</button>
+            </div>
+
+            <div class="quiz-config">
+                <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <select id="quiz-category">
+                        <option value="unit1">📖 บทที่ 1: กราฟ สมการ ค่าสูงสุด</option>
+                        <option value="unit2">⚙️ บทที่ 2: ระบบสปริง และ ลูกตุ้ม</option>
+                        <option value="energy">🔋 เรื่องพลังงาน (Energy)</option>
+                        <option value="all" selected>🔥 สุ่มรวมทุกเรื่อง (จำลองสอบจริง)</option>
+                    </select>
+                    
+                    <span id="exam-controls">
+                        <input type="number" id="quiz-amount" min="1" max="20" value="5" style="width: 80px;" title="จำนวนข้อ">
+                        <button onclick="startExam()">▶️ โหลดข้อสอบ</button>
+                        <button class="btn-print-ws" onclick="printWorksheet()">🖨️ ปริ้นท์ชีท (A4)</button>
+                    </span>
+                    
+                    <span id="practice-controls" style="display:none;">
+                        <button onclick="startPractice()">▶️ ดึงโจทย์จับเวลาข้อต่อไป</button>
+                    </span>
+                </div>
+            </div>
+            
+            <div id="exam-container"></div>
+            <div class="text-center">
+                <button id="submit-exam-btn" style="display:none; margin-top:20px; padding: 10px 30px; background:var(--correct-color); color:white; border:none; border-radius:20px; font-size:18px; cursor:pointer;" onclick="submitExam()">ส่งคำตอบ & ดูเฉลย</button>
+            </div>
+            <div id="exam-result" class="text-center" style="margin-top: 20px; font-size: 24px; font-weight: bold;"></div>
+
+            <div id="practice-container" style="display:none;">
+                <div class="question-box" id="practice-qbox">
+                    <div class="timer-display">
+                        <span>เวลาที่ใช้: <span id="prac-timer" style="color:var(--text-dark);">00:00</span></span>
+                        <button onclick="openAnalyticsModal()" style="font-size:0.7em; padding:5px 10px; border-radius:10px; border:none; background:#3498db; color:white; cursor:pointer;">📊 ดูผลวิเคราะห์ภาพรวม</button>
+                    </div>
+                    <h4 id="prac-title" style="margin-top:10px;">โจทย์:</h4>
+                    <p id="prac-question"></p>
+                    
+                    <div id="prac-input-area"></div>
+                    <button id="submit-prac-btn" style="margin-top:15px; padding: 10px 20px; background:var(--correct-color); color:white; border:none; border-radius:10px; cursor:pointer; font-weight:bold; width:100%;" onclick="submitPractice()">เช็คคำตอบ</button>
+                    
+                    <div id="prac-solution" class="solution-box"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="analyticsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeAnalyticsModal()">&times;</span>
+            <h2 class="text-center" style="color: #2c3e50;">📊 Smart Analytics Dashboard</h2>
+            <p class="text-center" style="color: #7f8c8d;">วิเคราะห์ศักยภาพของคุณจากการฝึกซ้อม (Speed Drill)</p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px;">
+                <div class="stat-card">
+                    <h3 style="margin:0; font-size:2.5em; color: var(--secondary-color);" id="stat-total">0</h3>
+                    <p style="margin:5px 0;">จำนวนข้อที่ทำไปแล้ว</p>
+                </div>
+                <div class="stat-card">
+                    <h3 style="margin:0; font-size:2.5em; color: var(--correct-color);" id="stat-correct">0</h3>
+                    <p style="margin:5px 0;">ตอบถูก</p>
+                </div>
+                <div class="stat-card" style="grid-column: span 2;">
+                    <h3 style="margin:0; font-size:2em; color: #e67e22;"><span id="stat-avgtime">0</span> วิ / ข้อ</h3>
+                    <p style="margin:5px 0;">ความเร็วเฉลี่ยของคุณ</p>
+                </div>
+            </div>
+            
+            <div id="ai-suggestion" style="margin-top: 20px; padding: 15px; background: #e8f8f5; border-left: 5px solid #2ecc71; border-radius: 8px;">
+                <b>🤖 AI Suggestion:</b> ลงมือทำโจทย์ดูก่อน แล้วระบบจะวิเคราะห์หาจุดอ่อนและจุดแข็งให้คุณ!
+            </div>
+        </div>
+    </div>
+
+    <div id="print-area"></div>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.section-card').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.getElementById('btn-' + tabId).classList.add('active');
+            MathJax.typesetPromise();
+        }
+
+        let currentMode = 'exam';
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('mode-exam').classList.remove('active');
+            document.getElementById('mode-practice').classList.remove('active');
+            document.getElementById('mode-' + mode).classList.add('active');
+
+            if(mode === 'exam') {
+                document.getElementById('exam-controls').style.display = 'inline-block';
+                document.getElementById('practice-controls').style.display = 'none';
+                document.getElementById('exam-container').style.display = 'block';
+                document.getElementById('practice-container').style.display = 'none';
+            } else {
+                document.getElementById('exam-controls').style.display = 'none';
+                document.getElementById('practice-controls').style.display = 'inline-block';
+                document.getElementById('exam-container').style.display = 'none';
+                document.getElementById('practice-container').style.display = 'block';
+                document.getElementById('submit-exam-btn').style.display = 'none';
+                document.getElementById('exam-result').innerHTML = '';
+            }
+        }
+
+        // --- VISUALIZER LOGIC ---
+        const canvas = document.getElementById('shmCanvas');
+        const ctx = canvas.getContext('2d');
+        let isPlaying = true;
+        let time = 0;
+        let traceData = []; 
+        const colorX = '#e84393'; const colorV = '#0984e3'; const colorA = '#e67e22';
+
+        function drawVisualizer() {
+            if (!isPlaying) return;
+            const A = parseInt(document.getElementById('ampSlider').value);
+            const omega = parseFloat(document.getElementById('omegaSlider').value);
+            
+            document.getElementById('ampVal').innerText = A;
+            document.getElementById('omegaVal').innerText = omega.toFixed(1);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const x = A * Math.sin(omega * time);
+            const v_display = A * Math.cos(omega * time); 
+            const a_display = -A * Math.sin(omega * time); 
+
+            const cx = 100, cy = 180;
+            ctx.beginPath(); ctx.arc(cx, cy, A, 0, 2 * Math.PI); ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx-A-10, cy); ctx.lineTo(cx+A+10, cy); ctx.strokeStyle = '#bdc3c7'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, cy-A-10); ctx.lineTo(cx, cy+A+10); ctx.stroke();
+
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + A * Math.cos(omega * time), cy - x); 
+            ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy - x, 6, 0, 2 * Math.PI); ctx.fillStyle = colorX; ctx.fill();
+
+            const gStartX = 250;
+            traceData.unshift({x: cy - x, v: cy - v_display, a: cy - a_display});
+            if (traceData.length > 300) traceData.pop();
+
+            ctx.beginPath(); ctx.moveTo(gStartX, cy); ctx.lineTo(600, cy); ctx.strokeStyle = '#bdc3c7'; ctx.stroke();
+
+            ctx.beginPath();
+            for(let i=0; i<traceData.length; i++) { i===0 ? ctx.moveTo(gStartX+i, traceData[i].x) : ctx.lineTo(gStartX+i, traceData[i].x); }
+            ctx.strokeStyle = colorX; ctx.lineWidth = 3; ctx.stroke();
+
+            ctx.beginPath();
+            for(let i=0; i<traceData.length; i++) { i===0 ? ctx.moveTo(gStartX+i, traceData[i].v) : ctx.lineTo(gStartX+i, traceData[i].v); }
+            ctx.strokeStyle = colorV; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+
+            ctx.beginPath();
+            for(let i=0; i<traceData.length; i++) { i===0 ? ctx.moveTo(gStartX+i, traceData[i].a) : ctx.lineTo(gStartX+i, traceData[i].a); }
+            ctx.strokeStyle = colorA; ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
+
+            time += 0.05; 
+            requestAnimationFrame(drawVisualizer);
+        }
+        function togglePlay() { isPlaying = !isPlaying; document.getElementById('playBtn').innerText = isPlaying ? "Pause ⏸️" : "Play ▶️"; if(isPlaying) drawVisualizer(); }
+        drawVisualizer();
+
+
+        // --- SMART QUIZ TEMPLATES (Over 10 Combinations) ---
+        function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        const quizTemplates = [
+            // UNIT 1: Kinematics & Equations
+            {
+                category: 'unit1', inputType: 'type', expectedTime: 20, 
+                generate: () => {
+                    let A = randInt(2, 8); let omega = randInt(2, 6); let ans = A * omega;
+                    return {
+                        question: `วัตถุเคลื่อนที่แบบ SHM ด้วยสมการ \\( x = ${A} \\sin(${omega}t) \\) เมตร จงหา <b>อัตราเร็วสูงสุด (\\(v_{max}\\))</b> (พิมพ์เฉพาะตัวเลข)`,
+                        correctAns: ans.toString(), unit: 'm/s',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 1: วิเคราะห์โจทย์จากสมการ</div>
+                            เทียบกับสมการมาตรฐาน \\( x = \\color{#16a085}{A} \\sin(\\color{#8e44ad}{\\omega} t) \\)<br>
+                            ได้ \\( A = ${A} \\) และ \\( \\omega = ${omega} \\)</div>
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 2: เข้าสูตรลัด</div>
+                            \\( v_{max} = \\color{#8e44ad}{\\omega} \\color{#16a085}{A} \\) <br>
+                            แทนค่า \\( v_{max} = (${omega})(${A}) = \\mathbf{${ans}} \\)</div>
+                        `
+                    };
+                }
+            },
+            {
+                category: 'unit1', inputType: 'choice', expectedTime: 30, 
+                generate: () => {
+                    let A = randInt(2, 5); let omega = randInt(2, 5); let ans = A * omega * omega;
+                    let choiceSet = new Set([ans.toString()]);
+                    while(choiceSet.size < 4) { choiceSet.add((ans + randInt(-3, 3)*A || A*10).toString()); }
+                    return {
+                        question: `วัตถุเคลื่อนที่แบบ SHM ด้วยสมการ \\( x = ${A} \\cos(${omega}t) \\) เมตร จงหา <b>ขนาดความเร่งสูงสุด (\\(a_{max}\\))</b>`,
+                        choices: Array.from(choiceSet).sort(() => Math.random() - 0.5), correctAns: ans.toString(), unit: 'm/s²',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 1: วิเคราะห์โจทย์จากสมการ</div>
+                            เทียบฟอร์มได้ \\( A = ${A} \\) และ \\( \\omega = ${omega} \\)</div>
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 2: เข้าสูตรลัด</div>
+                            \\( a_{max} = \\color{#8e44ad}{\\omega}^2 \\color{#16a085}{A} \\) <br>
+                            แทนค่า \\( a_{max} = (${omega})^2(${A}) = (${omega*omega})(${A}) = \\mathbf{${ans}} \\)</div>
+                        `
+                    };
+                }
+            },
+            {
+                category: 'unit1', inputType: 'choice', expectedTime: 45,
+                generate: () => {
+                    // สร้างเลขชุดพีทาโกรัสสุ่ม 3-4-5, 6-8-10, 5-12-13
+                    let pythagoras = [{A:5, x:3, v_factor:4}, {A:5, x:4, v_factor:3}, {A:10, x:6, v_factor:8}, {A:10, x:8, v_factor:6}, {A:13, x:5, v_factor:12}];
+                    let p = pythagoras[randInt(0, pythagoras.length-1)];
+                    let w = randInt(2, 6);
+                    let ans = p.v_factor * w;
+                    
+                    let choiceSet = new Set([ans.toString()]);
+                    while(choiceSet.size < 4) { choiceSet.add((ans + randInt(-5, 5)*w || w*10).toString()); }
+                    
+                    return {
+                        question: `วัตถุมีแอมพลิจูด ${p.A} cm และ \\( \\omega = ${w} \\) rad/s จงหาความเร็วขณะ <b>กระจัด ${p.x} cm</b>`,
+                        choices: Array.from(choiceSet).sort(() => Math.random() - 0.5), correctAns: ans.toString(), unit: 'cm/s',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 1: เลือกสูตรตัดเวลา</div>
+                            ใช้สูตร \\( v = \\omega \\sqrt{A^2 - x^2} \\)</div>
+                            <div class="sol-step"><div class="sol-title">ขั้นที่ 2: แทนค่าพีทาโกรัส</div>
+                            \\( v = ${w} \\sqrt{${p.A}^2 - ${p.x}^2} \\)<br>
+                            \\( v = ${w} \\sqrt{${p.A*p.A} - ${p.x*p.x}} = ${w} \\sqrt{${p.v_factor*p.v_factor}} = ${w}(${p.v_factor}) = \\mathbf{${ans}} \\)</div>
+                        `
+                    };
+                }
+            },
+            {
+                category: 'unit1', inputType: 'choice', expectedTime: 30,
+                generate: () => {
+                    let w = randInt(2, 5); let x = randInt(2, 6); let ans = w * w * x;
+                    let choiceSet = new Set([ans.toString()]);
+                    while(choiceSet.size < 4) { choiceSet.add((ans + randInt(-3, 3)*x || x*10).toString()); }
+                    return {
+                        question: `วัตถุมีความถี่เชิงมุม \\( \\omega = ${w} \\) rad/s ขณะที่วัตถุมี <b>ระยะกระจัด ${x} เมตร</b> จะมีขนาดความเร่งเท่าใด?`,
+                        choices: Array.from(choiceSet).sort(() => Math.random() - 0.5), correctAns: ans.toString(), unit: 'm/s²',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">วิธีทำ (สูตรนิยาม SHM)</div>
+                            ใช้สูตร \\( a = \\omega^2 x \\) (คิดเฉพาะขนาด)<br>
+                            แทนค่า: \\( a = (${w})^2(${x}) = (${w*w})(${x}) = \\mathbf{${ans}} \\)</div>
+                        `
+                    };
+                }
+            },
+            // UNIT 2: Spring & Pendulum
+            {
+                category: 'unit2', inputType: 'choice', expectedTime: 40,
+                generate: () => {
+                    let masses = [1, 2, 3]; let m = masses[randInt(0, 2)];
+                    let roots = [2, 4, 5, 10]; let w = roots[randInt(0, 3)];
+                    let k = m * w * w; 
+                    // T = 2pi * sqrt(m/k) = 2pi / w
+                    // ทำให้เลขสวย ถอดรูทลงตัว 100%
+                    
+                    let ansStr = `${(2/w).toFixed(1)}\\pi`;
+                    let valAns = 2/w;
+                    
+                    let choiceSet = new Set([ansStr]);
+                    while(choiceSet.size < 4) { 
+                        let fakeVal = valAns * [0.5, 2, 3, 4][randInt(0,3)];
+                        choiceSet.add(`${fakeVal.toFixed(1)}\\pi`); 
+                    }
+                    
+                    return {
+                        question: `ระบบมวลติดสปริง มีมวล \\( ${m} \\) kg และค่านิจสปริง \\( k = ${k} \\) N/m จงหา <b>คาบการสั่น (T)</b>`,
+                        choices: Array.from(choiceSet).map(c => `\\( ${c} \\)`).sort(() => Math.random() - 0.5), 
+                        correctAns: `\\( ${ansStr} \\)`, unit: 'วินาที',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">วิธีทำ (สูตรสปริง)</div>
+                            \\( T = 2\\pi \\sqrt{\\frac{m}{k}} \\)<br>
+                            แทนค่า \\( T = 2\\pi \\sqrt{\\frac{${m}}{${k}}} = 2\\pi \\sqrt{\\frac{1}{${w*w}}} = 2\\pi (\\frac{1}{${w}}) = \\mathbf{${ansStr}} \\)</div>
+                        `
+                    };
+                }
+            },
+            {
+                category: 'unit2', inputType: 'choice', expectedTime: 30,
+                generate: () => {
+                    let l_roots = [1, 2, 3, 4]; let r = l_roots[randInt(0, 3)];
+                    let L = r * r; let ans = 2 * r;
+                    
+                    let choiceSet = new Set([ans.toString()]);
+                    while(choiceSet.size < 4) { choiceSet.add((ans * [0.5, 2, 3, 4][randInt(0,3)]).toString()); }
+                    
+                    return {
+                        question: `ลูกตุ้มนาฬิกาแขวนด้วยเชือกยาว \\( ${L} \\) เมตร (กำหนดให้ \\( g = \\pi^2 \\)) จงหา <b>คาบการแกว่ง (T)</b>`,
+                        choices: Array.from(choiceSet).sort(() => Math.random() - 0.5), correctAns: ans.toString(), unit: 'วินาที',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">วิธีทำ (สูตรลูกตุ้ม)</div>
+                            \\( T = 2\\pi \\sqrt{\\frac{l}{g}} \\)<br>
+                            แทนค่า \\( T = 2\\pi \\sqrt{\\frac{${L}}{\\pi^2}} = 2\\pi \\left(\\frac{${r}}{\\pi}\\right) = \\mathbf{${ans}} \\)</div>
+                        `
+                    };
+                }
+            },
+            {
+                category: 'unit2', inputType: 'choice', expectedTime: 20, 
+                generate: () => {
+                    let m_factor = [4, 9, 16][randInt(0,2)];
+                    let ans = `คาบเพิ่มขึ้น ${Math.sqrt(m_factor)} เท่า`;
+                    let choices = [ans, `คาบเพิ่มขึ้น ${m_factor} เท่า`, `คาบเท่าเดิม`, `คาบลดลงครึ่งหนึ่ง`].sort(() => Math.random() - 0.5);
+                    return {
+                        question: `ระบบสปริง ถ้าเปลี่ยนมวลให้ <b>หนักขึ้นเป็น ${m_factor} เท่า</b> คาบจะเปลี่ยนไปอย่างไร?`,
+                        choices: choices, correctAns: ans, unit: '',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">วิเคราะห์สูตรสปริง</div>
+                            สูตร \\( T = 2\\pi\\sqrt{\\frac{m}{k}} \\) แสดงว่า \\( T \\propto \\sqrt{m} \\)<br>
+                            มวลเพิ่ม ${m_factor} เท่า คาบต้องเพิ่ม \\( \\sqrt{${m_factor}} = \\mathbf{${Math.sqrt(m_factor)} \\text{ เท่า}} \\)</div>
+                        `
+                    };
+                }
+            },
+            // ENERGY
+            {
+                category: 'energy', inputType: 'choice', expectedTime: 20,
+                generate: () => {
+                    let A_factor = [2, 3, 4][randInt(0,2)];
+                    let ans = `พลังงานรวมเพิ่มขึ้น ${A_factor*A_factor} เท่า`;
+                    let choices = [ans, `พลังงานรวมเพิ่มขึ้น ${A_factor} เท่า`, `พลังงานรวมเท่าเดิม`, `พลังงานจลน์เพิ่มขึ้นอย่างเดียว`].sort(() => Math.random() - 0.5);
+                    return {
+                        question: `ถ้าดึงสปริงให้ <b>แอมพลิจูด (A) เพิ่มเป็น ${A_factor} เท่า</b> ของเดิม พลังงานรวมของระบบจะเปลี่ยนไปอย่างไร?`,
+                        choices: choices, correctAns: ans, unit: '',
+                        solution: `
+                            <div class="sol-step"><div class="sol-title">วิเคราะห์สูตรพลังงานรวม</div>
+                            พลังงานรวมหาได้จากสูตร \\( E = \\frac{1}{2} k A^2 \\)<br>
+                            แสดงว่า \\( E \\propto A^2 \\) (พลังงานแปรผันตามแอมพลิจูดยกกำลังสอง)<br>
+                            แอมพลิจูดเพิ่ม ${A_factor} เท่า พลังงานรวมจะเพิ่ม \\( (${A_factor})^2 = \\mathbf{${A_factor*A_factor} \\text{ เท่า}} \\)</div>
+                        `
+                    };
+                }
+            }
+        ];
+
+        let currentQuestions = [];
+        
+        // ================= EXAM MODE =================
+        function startExam() {
+            const category = document.getElementById('quiz-category').value;
+            const amount = parseInt(document.getElementById('quiz-amount').value);
+            const container = document.getElementById('exam-container');
+            
+            container.innerHTML = ''; currentQuestions = [];
+            document.getElementById('submit-exam-btn').style.display = 'inline-block';
+            document.getElementById('exam-result').innerHTML = '';
+
+            let pool = quizTemplates.filter(q => category === 'all' || q.category === category);
+            if (pool.length === 0) pool = quizTemplates;
+
+            for(let i=0; i<amount; i++) {
+                const q = pool[randInt(0, pool.length - 1)].generate();
+                q.id = i; q.userAnswer = null; 
+                
+                let cHTML = '';
+                if(q.choices) {
+                    cHTML = q.choices.map((c, idx) => `<button class="choice-btn" id="btn-e${i}-c${idx}" onclick="selectExamChoice(${i}, ${idx}, '${c}')">${c} ${q.unit}</button>`).join('');
+                } else {
+                    let ansNum = parseFloat(q.correctAns);
+                    let fakeSet = new Set([q.correctAns]);
+                    while(fakeSet.size < 4) { fakeSet.add((ansNum + randInt(-5,5)*ansNum/2 || ansNum*2).toString()); }
+                    let fakeChoices = Array.from(fakeSet).sort(()=>Math.random()-0.5);
+                    cHTML = fakeChoices.map((c, idx) => `<button class="choice-btn" id="btn-e${i}-c${idx}" onclick="selectExamChoice(${i}, ${idx}, '${c}')">${c} ${q.unit}</button>`).join('');
+                }
+
+                currentQuestions.push(q);
+                container.innerHTML += `
+                <div class="question-box" id="ebox-${i}">
+                    <h4>ข้อที่ ${i+1}:</h4><p>${q.question}</p>
+                    <div class="choices-grid">${cHTML}</div>
+                    <div class="solution-box" id="esol-${i}">${q.solution}</div>
+                </div>`;
+            }
+            MathJax.typesetPromise();
+        }
+
+        function selectExamChoice(qIndex, cIndex, value) {
+            document.querySelectorAll(`[id^="btn-e${qIndex}"]`).forEach(btn => btn.classList.remove('selected'));
+            document.getElementById(`btn-e${qIndex}-c${cIndex}`).classList.add('selected');
+            currentQuestions[qIndex].userAnswer = value;
+            currentQuestions[qIndex].selectedBtnId = `btn-e${qIndex}-c${cIndex}`;
+        }
+
+        function submitExam() {
+            let score = 0;
+            currentQuestions.forEach((q, i) => {
+                document.getElementById(`esol-${i}`).style.display = 'block';
+                // string compare for choices with html tags
+                if(q.userAnswer == q.correctAns || (q.userAnswer && q.userAnswer.includes(q.correctAns))) {
+                    score++;
+                    if(q.selectedBtnId) document.getElementById(q.selectedBtnId).classList.add('correct');
+                } else {
+                    if(q.selectedBtnId) document.getElementById(q.selectedBtnId).classList.add('wrong');
+                    document.querySelectorAll(`[id^="btn-e${i}"]`).forEach(btn => {
+                        if(btn.innerText.includes(q.correctAns.toString())) { btn.style.border = '2px solid #2ecc71'; btn.style.background = '#e8f8f5'; }
+                    });
+                }
+            });
+            document.getElementById('exam-result').innerHTML = `คะแนนของคุณ: <span style="color:var(--correct-color);">${score} / ${currentQuestions.length}</span>`;
+            document.getElementById('submit-exam-btn').style.display = 'none';
+        }
+
+
+        // ================= PRACTICE MODE =================
+        let pracQ = null;
+        let pracTimer, pracSeconds = 0;
+        let userStats = { total: 0, correct: 0, timeArray: [] };
+
+        function startPractice() {
+            const category = document.getElementById('quiz-category').value;
+            let pool = quizTemplates.filter(q => category === 'all' || q.category === category);
+            if(pool.length===0) pool = quizTemplates;
+
+            const tpl = pool[randInt(0, pool.length - 1)];
+            pracQ = tpl.generate();
+            pracQ.inputType = tpl.inputType;
+            pracQ.expectedTime = tpl.expectedTime;
+
+            document.getElementById('prac-question').innerHTML = pracQ.question;
+            document.getElementById('prac-solution').style.display = 'none';
+            document.getElementById('submit-prac-btn').style.display = 'block';
+            
+            const inArea = document.getElementById('prac-input-area');
+            if(pracQ.inputType === 'type') {
+                inArea.innerHTML = `<input type="number" id="prac-typing" class="type-input" placeholder="พิมพ์ตัวเลขคำตอบ..."> <div style="text-align:center; color:gray;">หน่วย: ${pracQ.unit}</div>`;
+            } else {
+                inArea.innerHTML = `<div class="choices-grid">` + 
+                    pracQ.choices.map((c, idx) => `<button class="choice-btn" id="btn-p-c${idx}" onclick="selectPracChoice(${idx}, '${c}')">${c} ${pracQ.unit}</button>`).join('')
+                    + `</div>`;
+            }
+            pracQ.userAnswer = null;
+
+            pracSeconds = 0;
+            clearInterval(pracTimer);
+            document.getElementById('prac-timer').innerText = "00:00";
+            document.getElementById('prac-timer').style.color = "var(--text-dark)";
+            pracTimer = setInterval(() => {
+                pracSeconds++;
+                let m = Math.floor(pracSeconds / 60).toString().padStart(2, '0');
+                let s = (pracSeconds % 60).toString().padStart(2, '0');
+                document.getElementById('prac-timer').innerText = `${m}:${s}`;
+                if(pracSeconds > pracQ.expectedTime) document.getElementById('prac-timer').style.color = "var(--warning-color)";
+            }, 1000);
+
+            MathJax.typesetPromise();
+        }
+
+        function selectPracChoice(cIndex, value) {
+            document.querySelectorAll(`[id^="btn-p-c"]`).forEach(btn => btn.classList.remove('selected'));
+            document.getElementById(`btn-p-c${cIndex}`).classList.add('selected');
+            pracQ.userAnswer = value;
+            pracQ.selectedBtnId = `btn-p-c${cIndex}`;
+        }
+
+        function submitPractice() {
+            if(!pracQ) return;
+            clearInterval(pracTimer); 
+            document.getElementById('submit-prac-btn').style.display = 'none';
+            
+            let isCorrect = false;
+            if(pracQ.inputType === 'type') {
+                const val = document.getElementById('prac-typing').value;
+                if(val == pracQ.correctAns) isCorrect = true;
+                document.getElementById('prac-typing').disabled = true;
+            } else {
+                if(pracQ.userAnswer == pracQ.correctAns || (pracQ.userAnswer && pracQ.userAnswer.includes(pracQ.correctAns))) isCorrect = true;
+                if(pracQ.selectedBtnId) {
+                    document.getElementById(pracQ.selectedBtnId).classList.add(isCorrect ? 'correct' : 'wrong');
+                }
+                document.querySelectorAll(`[id^="btn-p-c"]`).forEach(btn => {
+                    if(btn.innerText.includes(pracQ.correctAns.toString())) { btn.style.border = '2px solid #2ecc71'; btn.style.background = '#e8f8f5'; }
+                    btn.disabled = true;
+                });
+            }
+
+            userStats.total++;
+            if(isCorrect) userStats.correct++;
+            userStats.timeArray.push(pracSeconds);
+            updateAnalyticsDashboard();
+
+            let timeMsg = pracSeconds > pracQ.expectedTime ? 
+                `<span style="color:var(--warning-color); display:block; margin-bottom:10px;">⏱️ ใช้เวลา ${pracSeconds} วิ (ช้ากว่าเกณฑ์ ${pracQ.expectedTime} วิ) แนะนำให้อ่านสูตรลัดด้านล่าง!</span>` : 
+                `<span style="color:var(--correct-color); display:block; margin-bottom:10px;">⚡ ใช้เวลา ${pracSeconds} วิ (เร็วกว่าเกณฑ์!) หัวไวมาก!</span>`;
+            
+            let resMsg = isCorrect ? `<span style="font-size:1.2em;">✅ ตอบถูก!</span><br>` : `<span style="font-size:1.2em;">❌ ตอบผิด (คำตอบคือ ${pracQ.correctAns} ${pracQ.unit})</span><br>`;
+            
+            const solBox = document.getElementById('prac-solution');
+            solBox.innerHTML = resMsg + timeMsg + pracQ.solution;
+            solBox.style.display = 'block';
+
+            MathJax.typesetPromise();
+        }
+
+        // ================= ANALYTICS MODAL =================
+        function updateAnalyticsDashboard() {
+            document.getElementById('stat-total').innerText = userStats.total;
+            document.getElementById('stat-correct').innerText = userStats.correct;
+            let avg = userStats.total > 0 ? Math.round(userStats.timeArray.reduce((a,b)=>a+b,0) / userStats.total) : 0;
+            document.getElementById('stat-avgtime').innerText = avg;
+
+            let suggestion = "ทำโจทย์ต่อไปเรื่อยๆ เพื่อให้ระบบคำนวณความแม่นยำของคุณ!";
+            if(userStats.total >= 3) {
+                if(avg > 40) suggestion = "คุณใช้เวลาเฉลี่ยค่อนข้างนาน แนะนำให้กลับไปทบทวน <b>'คัมภีร์สูตรลัด'</b> ก่อนทำต่อ!";
+                else if(userStats.correct / userStats.total < 0.5) suggestion = "คุณตอบเร็วแต่ยังพลาดเยอะ แนะนำให้อ่านเฉลยแบบ Step-by-Step ให้ชัวร์ก่อนครับ!";
+                else suggestion = "ยอดเยี่ยมมาก! ความเร็วและความแม่นยำของคุณอยู่ในเกณฑ์เตรียมสอบได้สบาย!";
+            }
+            document.getElementById('ai-suggestion').innerHTML = "<b>🤖 AI Suggestion:</b> " + suggestion;
+        }
+
+        function openAnalyticsModal() { 
+            updateAnalyticsDashboard();
+            document.getElementById('analyticsModal').style.display = 'block'; 
+        }
+        function closeAnalyticsModal() { document.getElementById('analyticsModal').style.display = 'none'; }
+        window.onclick = function(event) {
+            let modal = document.getElementById('analyticsModal');
+            if (event.target == modal) { modal.style.display = "none"; }
+        }
+
+        // ================= PRINT WORKSHEET =================
+        function printWorksheet() {
+            const printArea = document.getElementById('print-area');
+            let qHtml = `<div class="print-header">แบบฝึกหัดเรื่อง Simple Harmonic Motion (SHM)</div>`;
+            let solHtml = `<div class="page-break"></div><div class="print-header">เฉลยละเอียด (SHM)</div>`;
+
+            if(currentQuestions.length === 0) { alert("กรุณากด 'โหลดข้อสอบ' โหมดจำลองสอบ ก่อนปริ้นท์ครับ"); return; }
+
+            currentQuestions.forEach((q, i) => {
+                qHtml += `
+                    <div class="print-q-box">
+                        <b>ข้อที่ ${i+1}:</b> ${q.question}
+                        <div class="print-choices">
+                            ${q.choices ? q.choices.map((c, idx) => `กขคงจ`[idx] + `. ${c} ${q.unit}`).join(' &nbsp;&nbsp;&nbsp; ') : 'ตอบ: ..............................'}
+                        </div>
+                        <div class="print-workspace"></div>
+                    </div>
+                `;
+                solHtml += `
+                    <div class="print-sol-box">
+                        <div class="print-sol-title">ข้อที่ ${i+1}: ตอบ ${q.correctAns} ${q.unit}</div>
+                        <div>${q.solution}</div>
+                    </div>
+                `;
+            });
+
+            printArea.innerHTML = qHtml + solHtml;
+            MathJax.typesetPromise().then(() => { window.print(); });
+        }
+    </script>
+</body>
+</html>
